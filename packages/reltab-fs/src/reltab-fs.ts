@@ -54,12 +54,6 @@ async function getDuckDBDriver(): Promise<DuckDBDriver> {
 /** Whether a path is remote (s3://, https://...), not a local file. */
 export const isIPFSPath = (pathname: string): boolean => reltabDuckDB.isRemotePath(pathname);
 
-/** The extension of a file name, from its first dot after the start (".csv.gz"). */
-const longExt = (name: string): string => {
-  const dotIndex = name.indexOf(".", 1);
-  return dotIndex === -1 ? "" : name.slice(dotIndex + 1).toLowerCase();
-};
-
 interface ImportInfo {
   tableName: string; // table name used to import this table
   importModTime?: Date; // mod time of the file at time of import, as returned from fs.stat() (iff not an IPFS path)
@@ -154,7 +148,7 @@ export class FSDriver implements DbDriver {
           displayName: ent.name,
           isContainer: !isDataset,
         });
-      } else if (dataFileExtensions.includes(longExt(ent.name)) || reltabDuckDB.isDatabaseFile(entPath)) {
+      } else if (reltabDuckDB.formatFromName(ent.name) !== null || reltabDuckDB.isDatabaseFile(entPath)) {
         childNodes.push({ id: ent.name, kind: "File", displayName: ent.name, isContainer: false });
       }
     }

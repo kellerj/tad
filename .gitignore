@@ -12,3 +12,4 @@ lerna-debug.log
 .idea
 e2e-results*
 e2e-screenshots
+/test-data

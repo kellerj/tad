@@ -1,6 +1,6 @@
 /*
  * Opening files Tad used to trip over: names that are SQL keywords (#260),
- * SQLite databases (#277), dataset folders (#261), columns named like Tad's
+ * SQLite databases (#277), Avro files, dataset folders (#261), columns named like Tad's
  * own (#292), files that aren't UTF-8, and files that don't open (#265).
  */
 import * as fs from "fs";
@@ -73,6 +73,24 @@ test("a SQLite file lists its tables, and opens them", async ({ openInTad }, tes
   await people.click();
   await grid.waitForData();
   await grid.expectRowCount(5);
+});
+
+// NiFi leaves names such as x-20240501_120000.avro.csv on Avro files:
+test("Avro files in a folder are listed, and open whatever their name says", async ({ openInTad }, testInfo) => {
+  const dir = testInfo.outputPath("nifi");
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, "orders.avro");
+  await runDuckDB(
+    `COPY (SELECT range AS id, {'city': 'Oslo', 'n': range::INTEGER} AS place FROM range(5)) TO ${sqlString(file)} (FORMAT avro)`
+  );
+  fs.copyFileSync(file, path.join(dir, "batch.avro.csv"));
+  const { page, grid } = await openInTad(dir, { waitForData: false });
+  await expect(panel(page).getByRole("treeitem", { name: /orders\.avro/ })).toBeVisible();
+  await panel(page).getByRole("treeitem", { name: /batch\.avro\.csv/ }).click();
+  await grid.waitForData();
+  await grid.expectRowCount(5);
+  expect(await grid.columnIds()).toEqual(expect.arrayContaining(["id", "place"]));
+  await expect(page.getByText('{"city":"Oslo","n":0}')).toBeVisible();
 });
 
 test("columns named _id and _depth keep their values, and pivot (#292)", async ({ openInTad }, testInfo) => {

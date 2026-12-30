@@ -10,8 +10,8 @@
   </developer>
   <description>
     <p>
-      Tad is a fast viewer for tabular data. It opens CSV, TSV, Parquet, JSON
-      and Excel files, SQLite and DuckDB databases, and folders of Parquet
+      Tad is a fast viewer for tabular data. It opens CSV, TSV, Parquet, JSON,
+      Avro and Excel files, SQLite and DuckDB databases, and folders of Parquet
       files, using DuckDB, and shows millions of rows at once.
     </p>
     <ul>

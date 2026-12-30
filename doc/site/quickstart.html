@@ -81,6 +81,7 @@
       <dl class="formats">
         <dt>CSV and TSV</dt><dd><code>.csv</code>, <code>.tsv</code> and other delimited text files. Tad works out the delimiter and the column types.</dd>
         <dt>Parquet</dt><dd><a href="https://parquet.apache.org/">Apache Parquet</a> files, and folders of them</dd>
+        <dt>Avro</dt><dd><a href="https://avro.apache.org/">Apache Avro</a> files with their schema in them, as NiFi writes, and folders of them</dd>
         <dt>Databases</dt><dd><a href="https://duckdb.org/">DuckDB</a> and <a href="https://www.sqlite.org/">SQLite</a> database files: their tables are listed in the data sources panel</dd>
         <dt>Saved views</dt><dd><code>.tad</code> files, saved with <strong>File › Save As…</strong></dd>
       </dl>
@@ -188,7 +189,7 @@ cat somefile.csv | tad       # from standard input</pre>
       <p><code>tad --help</code> lists the other options.</p>
 
       <h2>Your data, and updates</h2>
-      <p>Tad reads your files on your computer, and doesn't send them anywhere. It has no account and no usage tracking. It goes online only to download a DuckDB extension the first time a file needs one (SQLite and Excel files, and web addresses), and, once a day when it starts, to ask GitHub whether there's a newer version of Tad. If there is, it says so at the bottom of the window.</p>
+      <p>Tad reads your files on your computer, and doesn't send them anywhere. It has no account and no usage tracking. It goes online only to download a DuckDB extension the first time a file needs one (SQLite, Excel and Avro files, and web addresses), and, once a day when it starts, to ask GitHub whether there's a newer version of Tad. If there is, it says so at the bottom of the window.</p>
       <p>To turn that check off, uncheck <strong>Check for Updates at Launch</strong> (in the Help menu, or the Tad menu on macOS), or set the environment variable <code>TAD_NO_UPDATE_CHECK=1</code>.</p>
 
       <h2>Installing on many computers</h2>

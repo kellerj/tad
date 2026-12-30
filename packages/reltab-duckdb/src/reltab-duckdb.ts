@@ -465,7 +465,7 @@ const duckdbDataSourceProvider: DataSourceProvider = {
   connect: async (resourceId: any): Promise<DataSourceConnection> => {
     const dbfile = resourceId as string;
     const db = await trackWork(() => DuckDBInstance.create(dbfile, instanceOptions(dbfile)));
-    // Extensions (httpfs for s3:// and https://, sqlite, excel) are installed
+    // Extensions (httpfs for s3:// and https://, sqlite, excel, avro) are installed
     // and loaded by DuckDB when a query first needs one, not at startup.
     // turn on fast parallel CSV loading:
     // await db.exec("SET experimental_parallel_csv=true;");

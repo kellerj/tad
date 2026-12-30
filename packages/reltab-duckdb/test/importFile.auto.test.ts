@@ -26,13 +26,16 @@ const write = (name: string, text: string) => {
   fs.writeFileSync(p, text);
   return p;
 };
-const writeParquet = async (p: string, sql: string) => {
+const copyTo = async (p: string, sql: string, options: string) => {
   fs.mkdirSync(path.dirname(p), { recursive: true });
   const conn = await db.connect();
-  await conn.run(`COPY (${sql}) TO ${reltabDuckDB.sqlString(p)} (FORMAT parquet)`);
+  await conn.run(`COPY (${sql}) TO ${reltabDuckDB.sqlString(p)} (${options})`);
   conn.closeSync();
   return p;
 };
+const writeParquet = (p: string, sql: string) => copyTo(p, sql, "FORMAT parquet");
+// (DuckDB downloads its avro extension the first time.)
+const writeAvro = (p: string, sql: string, codec = "deflate") => copyTo(p, sql, `FORMAT avro, CODEC '${codec}'`);
 
 beforeAll(async () => {
   db = await DuckDBInstance.create(":memory:");
@@ -139,6 +142,62 @@ test("a directory or a glob of Parquet files as one table (#261)", async () => {
   expect(await columns(await reltabDuckDB.importFile(db, one))).toEqual(["id:VARCHAR", "date:VARCHAR"]);
   const oneCsv = write(path.join("parts", "k=7", "f.csv"), "a\n1\n");
   expect(await columns(await reltabDuckDB.importFile(db, oneCsv))).toEqual(["a:BIGINT"]);
+});
+
+test("Avro files, by name or by their contents", async () => {
+  const sql = `SELECT 1::BIGINT AS id, 'a' AS name, 123.45::DECIMAL(10,2) AS amount, DATE '2024-05-01' AS day,
+      TIMESTAMP '2024-05-01 12:00:00.5' AS at, {'city': 'Oslo', 'tags': ['x', 'y']} AS place
+    UNION ALL SELECT 2, NULL, NULL, NULL, NULL, NULL ORDER BY id`;
+  const p = await writeAvro(path.join(dir, "orders.avro"), sql);
+  const table = await reltabDuckDB.importFile(db, p);
+  expect(await columns(table)).toEqual([
+    "id:BIGINT",
+    "name:VARCHAR",
+    "amount:DECIMAL(10,2)",
+    "day:DATE",
+    "at:TIMESTAMP",
+    "place:STRUCT(city VARCHAR, tags VARCHAR[])",
+  ]);
+  const [first, second] = await rows(`SELECT * REPLACE (amount::VARCHAR AS amount) FROM ${table} ORDER BY id`);
+  expect(first).toMatchObject({ name: "a", amount: "123.45", place: { city: "Oslo", tags: ["x", "y"] } });
+  expect(first["at"]).toEqual(new Date("2024-05-01T12:00:00.500Z"));
+  expect(second).toMatchObject({ name: null, amount: null, day: null, at: null, place: null });
+
+  // NiFi's files often have no extension, or one that says CSV:
+  for (const name of ["flowfile", "orders.avro.csv"]) {
+    const copy = path.join(dir, name);
+    fs.copyFileSync(p, copy);
+    expect(await reltabDuckDB.sniffFormat(copy)).toBe("avro");
+    expect(await columns(await reltabDuckDB.importFile(db, copy))).toContain("amount:DECIMAL(10,2)");
+    expect(await count(await reltabDuckDB.importFile(db, reltabDuckDB.makePathList([copy, p])))).toBe(4);
+  }
+  // CSV made from Avro is still CSV:
+  expect(await columns(await reltabDuckDB.importFile(db, write("made.avro.csv", "a,b\n1,2\n")))).toEqual(["a:BIGINT", "b:BIGINT"]);
+});
+
+test("Avro files of many blocks keep every row, in each codec", async () => {
+  for (const codec of ["null", "deflate", "snappy"]) {
+    const p = await writeAvro(path.join(dir, `many-${codec}.avro`), "SELECT range AS i, 'row ' || range AS s FROM range(50000)", codec);
+    const table = await reltabDuckDB.importFile(db, p);
+    const [r] = await rows(`SELECT count(*)::INTEGER AS n, count(DISTINCT i)::INTEGER AS d, max(i)::INTEGER AS m FROM ${table}`);
+    expect(r).toEqual({ n: 50000, d: 50000, m: 49999 });
+  }
+});
+
+test("a directory or a list of Avro files as one table", async () => {
+  const day = path.join(dir, "day.avro");
+  const a = await writeAvro(path.join(day, "part-0.avro"), "SELECT range AS i FROM range(3)");
+  const b = await writeAvro(path.join(day, "part-1.avro"), "SELECT range AS i, 'x' AS extra FROM range(4)");
+  for (const source of [day, reltabDuckDB.makePathList([a, b]), path.join(day, "*.avro")]) {
+    const t = await reltabDuckDB.importFile(db, source);
+    expect(await count(t)).toBe(7);
+    expect(await columns(t)).toEqual(["i:BIGINT", "extra:VARCHAR"]);
+  }
+  const hive = path.join(dir, "flows");
+  await writeAvro(path.join(hive, "year=2024", "a.avro"), "SELECT 1 AS x");
+  await writeAvro(path.join(hive, "year=2025", "b.avro"), "SELECT 2 AS x");
+  expect(await reltabDuckDB.datasetDirFormat(hive)).toBe("avro");
+  expect(await columns(await reltabDuckDB.importFile(db, hive))).toEqual(["x:INTEGER", "year:BIGINT"]);
 });
 
 test("database files: by name, or by their first bytes", async () => {

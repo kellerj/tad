@@ -34,7 +34,7 @@ expected=$(node -e "
 listed=$(grep '^MimeType=' "$desktop" | cut -d= -f2 | tr ';' '\n' | grep -v '^$' | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')
 [ "$listed" = "$expected" ] || { echo "$desktop lists '$listed', not '$expected'"; exit 1; }
 echo "The desktop entry lists: $listed"
-# The types Tad defines itself (.tad, .duckdb, Parquet) are in the system's
+# The types Tad defines itself (.tad, .duckdb, Parquet, Avro) are in the system's
 # database (update-mime-database writes a file for each):
 for type in $(node -e "require('$pkg').build.fileAssociations.filter((a) => a.mimeType).forEach((a) => console.log(a.mimeType))"); do
   [ -f "/usr/share/mime/$type.xml" ] || { echo "The MIME database doesn't know $type"; exit 1; }

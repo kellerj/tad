@@ -1,7 +1,7 @@
 /**
  * Data piped to Tad (`some-command | tad`, or `tad -`), saved to a file that
  * Tad then opens like any other (#85). The file has no extension, so its
- * format comes from its contents (CSV, TSV, JSON or Parquet).
+ * format comes from its contents (CSV, TSV, JSON, Parquet or Avro).
  */
 import * as fs from "fs";
 import * as os from "os";

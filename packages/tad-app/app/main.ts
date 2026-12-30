@@ -176,7 +176,7 @@ const optionDefinitions = [
     typeLabel:
       "{underline file}.csv or {underline file}.tad or sqlite://{underline file}/{underline table}",
     description:
-      "CSV file(.csv with header row), Tad(.tad) file, Parquet file or sqlite file to view",
+      "CSV file(.csv with header row), Tad(.tad) file, Parquet file, Avro file or sqlite file to view",
   },
   {
     name: "executed-from",
@@ -220,6 +220,7 @@ const usageInfo = [
   {
     header: "Synopsis",
     content: [
+      "$ tad [{italic options}] {underline file}.avro",
       "$ tad [{italic options}] {underline file}.csv",
       "$ tad [{italic options}] {underline file}.csv.gz",
       "$ tad [{italic options}] {underline file}.duckdb",

@@ -5,7 +5,7 @@ Files for publishing Tad on [Flathub](https://flathub.org) ([#226](https://githu
 - `com.tadviewer.Tad.yml`: the manifest.
 - `tad.sh`: the launcher, through `zypak-wrapper` for Electron's sandbox.
 - `com.tadviewer.Tad.desktop`: the desktop entry, with the same file types as the `.deb` and `.rpm`.
-- `com.tadviewer.Tad.xml`: the file types Tad defines itself (`.tad`, `.duckdb`, Parquet), as the `.deb` and `.rpm` do.
+- `com.tadviewer.Tad.xml`: the file types Tad defines itself (`.tad`, `.duckdb`, Parquet, Avro), as the `.deb` and `.rpm` do.
 - `com.tadviewer.Tad.metainfo.xml`: the AppStream data that Flathub's store page shows.
 - The icons are `packages/tad-app/buildRes/icons`.
 

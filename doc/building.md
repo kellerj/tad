@@ -34,6 +34,19 @@ After installing dependencies, run the following script to try and build everyth
 
 If all went well, the Tad app should start with a view of `csv/movie_metadata.csv`
 
+### A `tad` command for your build
+
+To run your build from any folder, as an installed Tad's `tad` command does, without packaging the app:
+
+    $ ./tools/install-dev-command.sh
+
+This writes `~/bin/tad` (or name another directory on your `PATH`). It won't replace a `tad` it didn't write, unless you add `--force`. Then:
+
+    $ tad somefile.csv
+    $ tad -f --show-queries somefile.csv
+
+The command runs whatever was last built, so rebuild after changing the code, and quit Tad first if it's running. On macOS and Linux only. `tad --version` prints Electron's version, not Tad's.
+
 ## Trying the experimental web app
 
     $ cd packages/tadweb-server
